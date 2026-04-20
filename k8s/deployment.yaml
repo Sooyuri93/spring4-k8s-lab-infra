@@ -1,0 +1,76 @@
+# Deployment: Pod의 desired state를 선언. k8s가 이 상태를 유지하도록 자동 관리.
+# replicas: 2로 설정한 이유:
+#   - Pod 하나가 죽어도 다른 하나가 요청을 처리 (고가용성)
+#   - Rolling update 시 무중단 배포 가능
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: task-manager
+  namespace: task-manager
+  labels:
+    app: task-manager
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: task-manager  # 이 label과 일치하는 Pod을 이 Deployment가 관리
+  template:
+    metadata:
+      labels:
+        app: task-manager
+    spec:
+      containers:
+        - name: task-manager
+          image: task-manager:latest
+          # imagePullPolicy: Never → 로컬 이미지만 사용 (레지스트리 없는 로컬 테스트용)
+          # 실무에서는 Always 또는 IfNotPresent + 레지스트리 주소 사용
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8500
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              valueFrom:
+                configMapKeyRef:
+                  name: task-manager-config
+                  key: SPRING_PROFILES_ACTIVE
+            - name: DB_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: task-manager-config
+                  key: DB_URL
+            # Secret에서 주입: Deployment yaml에 평문 비밀번호가 노출되지 않음
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: task-manager-secret
+                  key: DB_USERNAME
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: task-manager-secret
+                  key: DB_PASSWORD
+          resources:
+            # requests: Pod 스케줄링 시 이 만큼의 자원이 있는 노드에 배치
+            # limits: 이 이상 사용하면 throttle(CPU) 또는 OOMKill(메모리)
+            requests:
+              cpu: "250m"    # 0.25 코어
+              memory: "512Mi"
+            limits:
+              cpu: "500m"    # 0.5 코어
+              memory: "1Gi"
+          # livenessProbe: 앱이 살아있는지 확인. 실패 시 Pod 재시작.
+          # Spring Actuator의 liveness 엔드포인트를 활용.
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8500
+            initialDelaySeconds: 60  # Spring Boot 기동 시간을 고려한 대기
+            periodSeconds: 10
+          # readinessProbe: 트래픽을 받을 준비가 됐는지 확인. 실패 시 Service에서 제외(트래픽 차단).
+          # liveness와 분리한 이유: DB 연결이 안 됐을 때 재시작보다 트래픽 차단이 적절.
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8500
+            initialDelaySeconds: 30
+            periodSeconds: 5

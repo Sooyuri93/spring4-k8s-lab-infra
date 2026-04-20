@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "task-manager.fullname" . }}-config
+  namespace: task-manager
+  labels:
+    {{- include "task-manager.labels" . | nindent 4 }}
+data:
+  SPRING_PROFILES_ACTIVE: {{ .Values.springProfile | quote }}
+  DB_URL: {{ .Values.db.url | quote }}
+  APP_PORT: {{ .Values.service.port | quote }}

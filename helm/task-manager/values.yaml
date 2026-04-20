@@ -1,0 +1,50 @@
+# values.yaml: 모든 환경의 기본값.
+# values-dev.yaml / values-prod.yaml이 이 값을 오버라이드.
+# 환경별로 다른 값만 오버라이드 파일에 적고, 공통값은 여기에만 관리.
+
+replicaCount: 1
+
+image:
+  repository: task-manager
+  tag: "latest"
+  pullPolicy: Never  # 로컬 이미지 사용 (레지스트리 없는 로컬 테스트용). 실무에서는 Always.
+
+service:
+  type: NodePort
+  port: 8500
+  nodePort: 30850
+
+resources:
+  requests:
+    cpu: "250m"
+    memory: "512Mi"
+  limits:
+    cpu: "500m"
+    memory: "1Gi"
+
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 50
+
+# springProfile: application.yaml의 어떤 profile을 활성화할지.
+# k8s: ddl-auto=update (테이블 없으면 생성, multi-replica 환경에서 안전)
+springProfile: "k8s"
+
+db:
+  url: "jdbc:postgresql://postgres-service:5432/marine_test"
+  username: "postgres"
+  password: "postgres"  # 실무에서는 여기에 평문 비밀번호를 두지 않고 Vault/External Secrets 사용
+
+postgres:
+  image: postgres:16
+  storage: "1Gi"
+
+probe:
+  liveness:
+    initialDelaySeconds: 60  # Spring Boot 기동 완료까지 대기
+    periodSeconds: 10
+  readiness:
+    initialDelaySeconds: 30
+    periodSeconds: 5

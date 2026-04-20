@@ -1,0 +1,44 @@
+name: task-manager
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: task-manager-postgres
+    environment:
+      POSTGRES_DB: marine_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d marine_test"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    container_name: task-manager-app
+    build:
+      context: ../../demo/demo
+      dockerfile: Dockerfile
+    ports:
+      - "8500:8500"
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: ${DB_URL}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8500/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  postgres_data:

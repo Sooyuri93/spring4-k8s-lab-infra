@@ -1,0 +1,9 @@
+# Namespace: k8s 클러스터 안에서 리소스를 논리적으로 격리하는 단위.
+# task-manager 전용 네임스페이스를 만드는 이유:
+#   - 다른 앱의 리소스와 이름 충돌 방지 (같은 클러스터에 여러 앱이 공존 가능)
+#   - "kubectl get all -n task-manager"처럼 이 앱 리소스만 한번에 조회/삭제 가능
+#   - 실무에서는 dev/staging/prod를 네임스페이스로 분리하기도 함
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: task-manager

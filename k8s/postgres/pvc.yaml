@@ -1,0 +1,14 @@
+# PVC (PersistentVolumeClaim): Pod이 재시작/재배포되어도 데이터가 유지되도록 영구 볼륨을 요청.
+# docker-compose의 named volume과 같은 역할.
+# Pod 내부 파일시스템은 Pod가 죽으면 사라지므로 DB 데이터는 반드시 PVC에 저장해야 함.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+  namespace: task-manager
+spec:
+  accessModes:
+    - ReadWriteOnce  # 하나의 노드에서만 읽기/쓰기 (단일 postgres Pod에 적합)
+  resources:
+    requests:
+      storage: 1Gi

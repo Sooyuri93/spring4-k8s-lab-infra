@@ -1,0 +1,15 @@
+# ConfigMap: 민감하지 않은 설정값을 Pod에 주입하는 k8s 리소스.
+# Secret(DB 비밀번호)과 분리하는 이유:
+#   - ConfigMap은 평문 저장, Secret은 base64 인코딩 + 접근 권한 제어 가능
+#   - DB URL은 민감 정보가 아니므로 ConfigMap, 패스워드는 Secret으로 분리
+# 환경변수로 주입하는 이유:
+#   - 앱 이미지를 재빌드하지 않고 설정만 바꿔서 재배포 가능 (12-factor app 원칙)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: task-manager-config
+  namespace: task-manager
+data:
+  SPRING_PROFILES_ACTIVE: "k8s"   # k8s 프로파일: ddl-auto=update (multi-replica 안전)
+  DB_URL: "jdbc:postgresql://postgres-service:5432/marine_test"  # 서비스명으로 접근 (k8s 내부 DNS)
+  APP_PORT: "8500"

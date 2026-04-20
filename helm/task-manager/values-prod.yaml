@@ -1,0 +1,28 @@
+# prod 환경 오버라이드: 고가용성 + 충분한 자원 + 레지스트리 이미지 사용.
+# dev와의 핵심 차이:
+#   - pullPolicy: Always → 레지스트리에서 항상 최신 이미지를 가져옴 (로컬 이미지 X)
+#   - replicaCount: 3 → 최소 3개 Pod으로 고가용성 확보
+#   - service.type: LoadBalancer → 클라우드 로드밸런서 사용 (NodePort는 로컬 전용)
+#   - resources 증가 → 실제 트래픽을 감당할 수 있는 자원
+
+replicaCount: 3
+
+image:
+  tag: "1.0.0"         # 명확한 버전 태그 사용 (latest는 어떤 버전인지 불명확)
+  pullPolicy: Always   # 레지스트리에서 항상 pull
+
+resources:
+  requests:
+    cpu: "500m"
+    memory: "1Gi"
+  limits:
+    cpu: "1000m"
+    memory: "2Gi"
+
+autoscaling:
+  minReplicas: 3
+  maxReplicas: 10
+
+service:
+  type: LoadBalancer  # AWS ELB, GCP LB 등 클라우드 로드밸런서 자동 생성
+  nodePort: null      # LoadBalancer 타입은 nodePort 불필요

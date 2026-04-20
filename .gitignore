@@ -1,0 +1,6 @@
+# Environment Variables
+docker-compose/.env
+
+# OS
+.DS_Store
+Thumbs.db

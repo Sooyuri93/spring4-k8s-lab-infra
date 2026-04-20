@@ -1,0 +1,42 @@
+# postgres를 k8s 내부에 배포하는 이유:
+#   docker-compose 환경에서는 postgres 컨테이너가 같은 네트워크에 있어서 바로 접근 가능.
+#   k8s 환경에서는 docker-compose가 없으므로 postgres도 Pod으로 따로 띄워야 함.
+#   실무에서는 RDS(AWS), Cloud SQL(GCP) 같은 관리형 DB를 사용하고 k8s에 postgres를 직접 띄우지 않음.
+# replicas: 1인 이유:
+#   postgres는 기본적으로 단일 인스턴스. 고가용성이 필요하면 별도 HA 구성(Patroni 등) 필요.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: task-manager
+  labels:
+    app: postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: marine_test
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_PASSWORD
+              value: postgres
+          volumeMounts:
+            - name: postgres-storage
+              mountPath: /var/lib/postgresql/data  # postgres가 데이터를 저장하는 경로
+      volumes:
+        - name: postgres-storage
+          persistentVolumeClaim:
+            claimName: postgres-pvc  # 위에서 만든 PVC와 연결
